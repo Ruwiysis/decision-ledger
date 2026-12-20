@@ -63,3 +63,12 @@ test('filterVisible makes no API calls when only rovo decisions are present', as
   assert.equal(out.length, 1);
   assert.equal(req.calls.length, 0);
 });
+
+test('filterVisible attaches the source title read as the user (page title, "KEY: summary")', async () => {
+  const req = {
+    requestConfluence: async () => ({ ok: true, status: 200, json: async () => ({ results: [{ id: '100', title: 'Vendor Selection: Payment Gateway' }] }) }),
+    requestJira: async () => ({ ok: true, status: 200, json: async () => ({ issues: [{ key: 'NP-3', fields: { summary: 'Switch to Sahel' } }] }) }),
+  };
+  const out = await filterVisible([conf(1, '100'), jira(3, '10000'), rovo(4)], { requester: req });
+  assert.deepEqual(out.map((d) => d.sourceTitle || null), ['Vendor Selection: Payment Gateway', 'NP-3: Switch to Sahel', null]);
+});

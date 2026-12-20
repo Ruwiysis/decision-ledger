@@ -7,10 +7,10 @@ import api, { route } from '@forge/api';
 
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
-/** Confluence: GET /wiki/api/v2/pages?id=... returns only pages the user can view (max 250 ids). */
+/** Confluence: GET /wiki/api/v2/pages?id=... returns only pages the user can view (max 250 ids). Map id -> page title. */
 export async function visibleConfluencePages(pageIds, requester = api.asUser()) {
   const ids = [...new Set(pageIds.map(String).filter((id) => /^\d+$/.test(id)))];
-  const visible = new Set();
+  const visible = new Map();
   for (const group of chunk(ids, 250)) {
     const params = new URLSearchParams({ id: group.join(','), limit: '250' });
     const res = await requester.requestConfluence(route`/wiki/api/v2/pages?${params}`, {
@@ -18,7 +18,7 @@ export async function visibleConfluencePages(pageIds, requester = api.asUser()) 
     });
     if (!res.ok) throw new Error(`Confluence visibility check failed: ${res.status}`);
     const body = await res.json();
-    for (const p of body.results || []) visible.add(String(p.id));
+    for (const p of body.results || []) visible.set(String(p.id), p.title || null);
   }
   return visible;
 }
@@ -49,10 +49,11 @@ export function jiraIssueKey(decision) {
 /**
  * Jira: POST /rest/api/3/issue/bulkfetch returns only work items the user can see, honouring
  * Browse projects AND work item security levels; others come back in issueErrors (max 100 per call).
+ * Map key -> "KEY: summary".
  */
 export async function visibleJiraIssues(issueKeys, requester = api.asUser()) {
   const keys = [...new Set(issueKeys.filter((k) => /^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/.test(String(k))))];
-  const visible = new Set();
+  const visible = new Map();
   for (const group of chunk(keys, 100)) {
     const res = await requester.requestJira(route`/rest/api/3/issue/bulkfetch`, {
       method: 'POST',
@@ -61,7 +62,10 @@ export async function visibleJiraIssues(issueKeys, requester = api.asUser()) {
     });
     if (!res.ok) throw new Error(`Jira work item visibility check failed: ${res.status}`);
     const body = await res.json();
-    for (const issue of body.issues || []) visible.add(String(issue.key));
+    for (const issue of body.issues || []) {
+      const summary = issue.fields?.summary;
+      visible.set(String(issue.key), summary ? `${issue.key}: ${summary}` : String(issue.key));
+    }
   }
   return visible;
 }
@@ -107,7 +111,14 @@ export async function filterVisible(items, { pick = (x) => x, requester } = {}) 
       ? visibleJiraIssues(issueKeys, asUser).catch((e) => (console.warn(`[access] ${e.message}`), null))
       : new Set(),
   ]);
-  const allowed = new Set(applyVisibility(decisions, { pages, issues }).map((d) => d.id));
+  const allowedList = applyVisibility(decisions, { pages, issues });
+  // Source title (page title / "KEY: summary"), read as the user, so answers can name the source.
+  for (const d of allowedList) {
+    const title =
+      d.sourceType === 'confluence' ? pages?.get?.(String(d.sourceId)) : d.sourceType === 'jira' ? issues?.get?.(jiraIssueKey(d)) : null;
+    if (title) d.sourceTitle = title;
+  }
+  const allowed = new Set(allowedList.map((d) => d.id));
   return list.filter((item) => allowed.has(pick(item).id));
 }
 

@@ -23,6 +23,7 @@ test('toActionDecision is compact, names the decider and hides placeholder ratio
     decidedBy: 'Sara Ali',
     decidedOn: '2025-09-15',
     source: 'Confluence page',
+    sourceTitle: null,
     space: 'NAKHLA',
     link: 'https://x/wiki/p/1',
   });

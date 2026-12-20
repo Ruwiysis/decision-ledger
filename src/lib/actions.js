@@ -13,6 +13,7 @@ export function toActionDecision(d, names = {}) {
     decidedBy: names[d.decidedBy] || (d.decidedBy ? 'a teammate' : 'unknown'),
     decidedOn: d.decidedAt ? d.decidedAt.slice(0, 10) : null,
     source: SOURCE[d.sourceType] || d.sourceType,
+    sourceTitle: d.sourceTitle || null,
     space: d.spaceOrProject && !d.spaceOrProject.startsWith('~') ? d.spaceOrProject : null,
     link: d.sourceUrl || null,
   };
