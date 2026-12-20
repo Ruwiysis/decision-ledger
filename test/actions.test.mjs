@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toActionDecision, parseCheckInput, validateLogInput } from '../src/lib/actions.js';
+import { toActionDecision, parseCheckInput, validateLogInput, parseResolution, decisionsToReview } from '../src/lib/actions.js';
+import { extractKeywords } from '../src/lib/keywords.js';
 
 test('toActionDecision is compact, names the decider and hides placeholder rationale', () => {
   const d = {
@@ -51,4 +52,27 @@ test('validateLogInput enforces title + rationale and only keeps https links', (
   assert.equal(validateLogInput({ title: 'Use Rimal Pay', rationale: 'why', sourceUrl: 'javascript:alert(1)' }).sourceUrl, null);
   assert.equal(validateLogInput({ title: 'Use Rimal Pay', rationale: 'why', sourceUrl: 'http://x.com' }).sourceUrl, null);
   assert.equal(validateLogInput({ title: 'Use Rimal Pay', rationale: 'why' }, 'https://acme.atlassian.net/browse/NP-1').sourceUrl, 'https://acme.atlassian.net/browse/NP-1');
+});
+
+test('parseResolution accepts the three choices and requires an ID to supersede', () => {
+  assert.deepEqual(parseResolution({}), { resolution: null, supersedesId: null });
+  assert.deepEqual(parseResolution({ conflictResolution: 'No-Conflict' }), { resolution: 'no-conflict', supersedesId: null });
+  assert.deepEqual(parseResolution({ conflictResolution: 'keep-both', supersedesId: '9' }), { resolution: 'keep-both', supersedesId: null });
+  assert.deepEqual(parseResolution({ conflictResolution: 'supersede', supersedesId: '#42' }), { resolution: 'supersede', supersedesId: 42 });
+  assert.ok(parseResolution({ conflictResolution: 'supersede' }).error);
+  assert.ok(parseResolution({ conflictResolution: 'yes please' }).error);
+});
+
+test('decisionsToReview keeps active decisions that share a word with their own title', () => {
+  const kw = (t) => extractKeywords(t);
+  const related = [
+    { decision: { status: 'active', title: 'Use Rimal Pay as the primary card payment gateway' }, matched: ['payment', 'support'] },
+    { decision: { status: 'superseded', title: 'Use Sahel Gateway for payments' }, matched: ['payment'] },
+    { decision: { status: 'active', title: 'Handle merchant support tickets in Jira Service Management' }, matched: ['mada'] },
+  ];
+  assert.deepEqual(
+    decisionsToReview(related, kw).map((r) => r.decision.title),
+    ['Use Rimal Pay as the primary card payment gateway']
+  );
+  assert.deepEqual(decisionsToReview([], kw), []);
 });

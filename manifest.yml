@@ -107,8 +107,8 @@ modules:
       function: action-log-decision
       actionVerb: CREATE
       description: >
-        Record a new team decision in the Decision Ledger. Only call after the user explicitly confirmed
-        the exact decision and reason. The current user is recorded as the decider.
+        Record a new team decision. First call check-conflicts on it; if it contradicts an active decision,
+        ask the user to cancel, supersede the old one or keep both. The current user is the decider.
       inputs:
         title:
           title: Decision
@@ -125,6 +125,18 @@ modules:
           type: string
           required: false
           description: Optional link to where the decision was discussed.
+        conflictResolution:
+          title: Existing decisions
+          type: string
+          required: false
+          description: >
+            Result of checking existing decisions: "no-conflict" (none contradicts it), "supersede" (the user chose
+            to replace an active decision; also pass supersedesId) or "keep-both" (the user chose to log it anyway).
+        supersedesId:
+          title: Supersedes decision ID
+          type: string
+          required: false
+          description: Numeric ID of the active decision this one replaces. Only with conflictResolution "supersede".
 
   rovo:skill:
     - key: decision-guard

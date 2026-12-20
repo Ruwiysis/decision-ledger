@@ -35,6 +35,21 @@ function fakeSql() {
       const [stype, sid, tkey] = params;
       return { rows: rows.filter((r) => r.source_type === stype && r.source_id === sid && r.title_key === tkey) };
     }
+    if (q.startsWith("UPDATE decisions SET status = 'active', superseded_by = NULL WHERE superseded_by = ?")) {
+      let n = 0;
+      for (const r of rows) {
+        if (r.superseded_by === params[0] && r.status === 'superseded') {
+          Object.assign(r, { status: 'active', superseded_by: null });
+          n++;
+        }
+      }
+      return { rows: { affectedRows: n } };
+    }
+    if (q.startsWith('DELETE FROM decisions WHERE id = ?')) {
+      const i = rows.findIndex((r) => r.id === params[0]);
+      if (i >= 0) rows.splice(i, 1);
+      return { rows: { affectedRows: i >= 0 ? 1 : 0 } };
+    }
     if (q.includes('FROM decisions WHERE id = ?')) {
       return { rows: rows.filter((r) => r.id === params[0]) };
     }
@@ -143,6 +158,22 @@ test('upsert validates required fields', async () => {
   await assert.rejects(store.upsert({ ...pgDecision, title: '  ' }), /title is required/);
   await assert.rejects(store.upsert({ ...pgDecision, sourceType: 'slack' }), /Invalid sourceType/);
   await assert.rejects(store.upsert({ ...pgDecision, sourceId: '' }), /sourceId is required/);
+});
+
+test('remove deletes one decision and re-activates the decisions it superseded', async () => {
+  const { store, fake } = newStore();
+  const old = await store.upsert({ ...pgDecision, title: 'Use Rimal Pay as the primary card payment gateway' });
+  const other = await store.upsert({ ...pgDecision, title: 'Hire two engineers' });
+  const repl = await store.upsert({ ...pgDecision, sourceType: 'rovo', sourceId: 'rovo:use moyasar', title: 'Use Moyasar for payments' });
+  await store.setStatus(old.id, 'superseded', repl.id);
+  await store.setStatus(other.id, 'reversed');
+  assert.equal(await store.remove(repl.id), 1);
+  assert.equal(await store.getById(repl.id), null);
+  assert.equal((await store.getById(old.id)).status, 'active');
+  assert.equal((await store.getById(old.id)).supersededBy, null);
+  assert.equal((await store.getById(other.id)).status, 'reversed');
+  await assert.rejects(store.remove('abc'));
+  assert.equal(fake.rows.length, 2);
 });
 
 test('removeStaleForSource deletes decisions no longer on the page', async () => {

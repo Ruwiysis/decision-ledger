@@ -10,6 +10,9 @@ import { CONNECTED_WORK_QUERY, confluencePageAri, parseConnectedWork } from '../
 // identity comes from req.context.accountId, never from the payload.
 const resolver = new Resolver();
 
+/** Rovo-chat decisions have no source to edit, so their logger may delete them from the ledger. */
+export const canDeleteDecision = (d, accountId) => !!accountId && d?.sourceType === 'rovo' && d.decidedBy === accountId;
+
 const ok = (data) => ({ ok: true, ...data });
 const fail = (message) => ({ ok: false, error: message });
 
@@ -25,7 +28,7 @@ function matchesFilters(d, { status, space, from, to }) {
 /**
  * Ledger listing. payload: { query?, status?, space?, from?: 'YYYY-MM-DD', to?: 'YYYY-MM-DD' }
  */
-resolver.define('listDecisions', async ({ payload = {} }) => {
+resolver.define('listDecisions', async ({ payload = {}, context }) => {
   try {
     const query = String(payload.query || '').trim().slice(0, 200);
     const filters = {
@@ -54,7 +57,7 @@ resolver.define('listDecisions', async ({ payload = {} }) => {
         limit: 500,
       });
     }
-    const visible = await filterVisible(rows);
+    const visible = (await filterVisible(rows)).map((d) => ({ ...d, canDelete: canDeleteDecision(d, context?.accountId) }));
     console.log(`[ledger] list query=${query ? 'yes' : 'no'} found=${rows.length} visible=${visible.length}`);
     return ok({ decisions: visible, total: visible.length });
   } catch (err) {
@@ -124,6 +127,27 @@ resolver.define('setStatus', async ({ payload = {}, context }) => {
   } catch (err) {
     console.error(`[ledger] setStatus failed: ${err?.message}`);
     return fail('Could not update the decision.');
+  }
+});
+
+/**
+ * Delete a decision logged from Rovo chat. Only the person who logged it may delete it
+ * (Confluence/Jira decisions are removed by editing their source). Decisions it had
+ * superseded become active again.
+ */
+resolver.define('deleteDecision', async ({ payload = {}, context }) => {
+  try {
+    const d = await decisions.getById(payload.id);
+    if (!d || !(await canSee(d))) return fail('Decision not found.');
+    if (!canDeleteDecision(d, context?.accountId)) {
+      return fail('Only the person who logged this decision in Rovo chat can delete it. Edit the source page or comment instead.');
+    }
+    const restored = await decisions.remove(d.id);
+    console.log(`[ledger] decision=${d.id} deleted by=${context?.accountId} restored=${restored}`);
+    return ok({ deletedId: d.id, restored });
+  } catch (err) {
+    console.error(`[ledger] deleteDecision failed: ${err?.message}`);
+    return fail('Could not delete the decision.');
   }
 });
 

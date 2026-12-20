@@ -228,7 +228,22 @@ export function createDecisionStore({ client = forgeSql, ensureSchema = forgeEns
     return getById(id);
   }
 
-  return { getById, getBySourceKey, upsert, removeStaleForSource, search, list, listContainers, setStatus };
+  /**
+   * Delete one decision. Decisions it had superseded become active again, so removing a
+   * mistaken replacement restores the ledger. Returns the number of decisions restored.
+   */
+  async function remove(id) {
+    const numeric = Number(id);
+    if (!Number.isInteger(numeric) || numeric <= 0) throw new Error(`Invalid id: ${id}`);
+    const { rows } = await run(
+      `UPDATE decisions SET status = 'active', superseded_by = NULL WHERE superseded_by = ? AND status = 'superseded'`,
+      [numeric]
+    );
+    await run(`DELETE FROM decisions WHERE id = ?`, [numeric]);
+    return rows?.affectedRows ?? 0;
+  }
+
+  return { getById, getBySourceKey, upsert, removeStaleForSource, search, list, listContainers, setStatus, remove };
 }
 
 // Default store wired to the real Forge SQL client.

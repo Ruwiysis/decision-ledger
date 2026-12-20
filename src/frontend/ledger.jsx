@@ -135,10 +135,23 @@ const ConnectedWork = ({ decision }) => {
   );
 };
 
-const DecisionModal = ({ decision, allDecisions, onClose, onChanged }) => {
+const DecisionModal = ({ decision, allDecisions, onClose, onChanged, onDeleted }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [replacement, setReplacement] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const deleteDecision = async () => {
+    setSaving(true);
+    setError(null);
+    const res = await invoke('deleteDecision', { id: decision.id }).catch(() => null);
+    setSaving(false);
+    if (!res?.ok) {
+      setConfirmDelete(false);
+      return setError(res?.error || 'Could not delete the decision.');
+    }
+    onDeleted(decision.id);
+  };
 
   const replacementOptions = useMemo(
     () =>
@@ -214,6 +227,13 @@ const DecisionModal = ({ decision, allDecisions, onClose, onChanged }) => {
               </Text>
             </SectionMessage>
           )}
+          {confirmDelete && (
+            <SectionMessage appearance="warning" title="Delete this decision?">
+              <Text>
+                It will be removed from the ledger for everyone. Any decision it superseded becomes active again.
+              </Text>
+            </SectionMessage>
+          )}
           {decision.status === 'active' && replacementOptions.length > 0 && (
             <Stack space="space.050">
               <Label labelFor="replacement">Superseded by (optional)</Label>
@@ -244,6 +264,21 @@ const DecisionModal = ({ decision, allDecisions, onClose, onChanged }) => {
           ) : (
             <Button isDisabled={saving} onClick={() => changeStatus('active')}>
               {saving ? 'Saving…' : 'Mark active again'}
+            </Button>
+          )}
+          {decision.canDelete && !confirmDelete && (
+            <Button appearance="subtle" isDisabled={saving} onClick={() => setConfirmDelete(true)}>
+              Delete
+            </Button>
+          )}
+          {decision.canDelete && confirmDelete && (
+            <Button isDisabled={saving} onClick={() => setConfirmDelete(false)}>
+              Keep it
+            </Button>
+          )}
+          {decision.canDelete && confirmDelete && (
+            <Button appearance="danger" isDisabled={saving} onClick={deleteDecision}>
+              {saving ? 'Deleting…' : 'Yes, delete'}
             </Button>
           )}
           <Button appearance="primary" onClick={onClose}>
@@ -472,8 +507,12 @@ const App = () => {
             allDecisions={rows}
             onClose={() => setSelected(null)}
             onChanged={(updated) => {
-              setSelected(updated);
-              setRows((list) => (list || []).map((d) => (d.id === updated.id ? updated : d)));
+              setSelected((prev) => ({ ...prev, ...updated }));
+              setRows((list) => (list || []).map((d) => (d.id === updated.id ? { ...d, ...updated } : d)));
+            }}
+            onDeleted={() => {
+              setSelected(null);
+              load(submitted); // a superseded decision may have become active again
             }}
           />
         )}

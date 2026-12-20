@@ -85,3 +85,11 @@ test('demo Decision comments parse', () => {
     assert.ok(extractKeywords(parsed.title).length > 0);
   }
 });
+
+test('logging "Use Moyasar for payments" is held for review against the active Rimal Pay decision', async () => {
+  const { decisionsToReview } = await import('../src/lib/actions.js');
+  const saved = await captureAll();
+  const { related } = detectConflicts('Use Moyasar for payments\nBecause: it supports mada', saved, { limit: 5 });
+  const titles = decisionsToReview(related, (t) => extractKeywords(t)).map((r) => r.decision.title);
+  assert.ok(titles.includes('Use Rimal Pay as the primary card payment gateway'), titles.join(' | '));
+});

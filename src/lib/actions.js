@@ -48,6 +48,35 @@ export function parseCheckInput(rawText, contextIssueKey) {
   return { issueKey: null, text, extraText: '' };
 }
 
+export const RESOLUTIONS = ['no-conflict', 'supersede', 'keep-both'];
+
+/**
+ * log-decision conflict choice. `conflictResolution` says what the user chose after the agent checked
+ * the new decision against existing ones: no-conflict | supersede (needs supersedesId) | keep-both.
+ * Returns { resolution, supersedesId } or { error }.
+ */
+export function parseResolution(payload) {
+  const raw = String(payload?.conflictResolution || '').trim().toLowerCase();
+  const resolution = RESOLUTIONS.includes(raw) ? raw : null;
+  if (raw && !resolution) return { error: `conflictResolution must be one of: ${RESOLUTIONS.join(', ')}.` };
+  const supersedesId = Number(String(payload?.supersedesId || '').replace(/[^\d]/g, '')) || null;
+  if (resolution === 'supersede' && !supersedesId) return { error: 'To supersede a decision, pass its numeric ID as supersedesId.' };
+  return { resolution, supersedesId: resolution === 'supersede' ? supersedesId : null };
+}
+
+/**
+ * Existing ACTIVE decisions a new decision must be reviewed against before it is logged:
+ * ranked hits ({ decision, matched }) that share a keyword with the decision's *title*.
+ * Shared words alone don't prove a conflict; the agent and user judge that.
+ */
+export function decisionsToReview(related, titleKeywords) {
+  return (related || []).filter((r) => {
+    if (r.decision?.status !== 'active') return false;
+    const ownTitle = new Set(titleKeywords(r.decision.title));
+    return (r.matched || []).some((m) => ownTitle.has(m));
+  });
+}
+
 /** log-decision input validation. Inputs are LLM output: never trusted, always bounded. */
 export function validateLogInput(payload, contextUrl) {
   const title = String(payload?.title || '').replace(/\s+/g, ' ').trim();
