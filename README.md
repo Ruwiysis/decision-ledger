@@ -42,7 +42,7 @@
 2. **Capture a decision in Confluence.** On any page, type `/decision`, write *"Stay on PostgreSQL for the reporting database"*, add *"because reporting needs joins"* on the next line, and publish.
 3. **Open the ledger.** In Confluence, go to **Apps → Decision Ledger**, search for *PostgreSQL* and open the decision to see the reason, the decider, the source and its connected work.
 4. **Trigger the guard.** In Jira, create a work item called *"Migrate the reporting database to MongoDB"*. Open the **Related decisions** panel to see the conflict warning; within a few seconds the app adds one heads-up comment.
-5. **Ask Decision Keeper.** Open Rovo chat, pick **Decision Keeper** and ask *"Does <your work item key> go against any past decision?"*, or *"Log a decision: …"*.
+5. **Ask Decision Keeper.** Open Rovo chat, pick **Decision Keeper** and ask *"Does NP-5 go against any past decision?"* (use your work item's key), or *"Log a decision: …"*.
 
 ## How it works
 
