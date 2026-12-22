@@ -45,30 +45,33 @@
 - A fresh site starts with an empty ledger, so step 2 creates the first decision.
 
 **1. Install**
-- Open the [installation link](https://ruwiysis.github.io/decision-ledger/install.html), choose your site, then **tick Confluence** (Jira is already included). Click **Install** and accept the permissions.
-- If a page looks out of date, hard refresh it (Ctrl+Shift+R).
+- Open the [installation link](https://ruwiysis.github.io/decision-ledger/install.html) and click **Get app**.
+- Choose your site, then make sure **Confluence** is ticked. Jira is already included, but Confluence may start unticked. Without Confluence, capture and the Decision Ledger page won't work.
+- Click **Install** and accept the permissions.
+- If a page looks out of date afterwards, hard refresh it (Ctrl+Shift+R).
 
 **2. Capture a decision (Confluence)**
 - Create a Confluence page. Type `/decision`, choose **Decision**, and write exactly:
   ```
   Stay on PostgreSQL for the reporting database
   ```
-  Keep "reporting" and "database" in the title; the conflict check matches on them.
+  (Keep "reporting" and "database" in the title; the conflict check matches on them.)
 - On the next line, outside the decision box, write:
   ```
   Because: reporting needs joins across ledgers and payouts
   ```
-- Click **Publish…**, then **Publish** again in the dialog that opens (drafts are not captured). Wait about 30–60 seconds.
+- Click **Publish**, then **Publish** again in the dialog (drafts are not captured).
+- Wait about 30–60 seconds.
 
 **3. See the ledger (Confluence)**
-- Go to **Apps → Decision Ledger** (refresh if the decision isn't there yet). The decision appears with its reason, owner, date and a link to the page.
-- Type in the search box and click **Search** (or press Enter), try the filters, and open the decision to see the details and **Mark superseded**.
+- Go to **Apps → Decision Ledger** and refresh. The decision appears with its reason, decider (**Decided by**), date and a link to the page.
+- Type in the search box and click **Search** (or press Enter), try the filters, and open the decision to see the details, Teamwork Graph connected work, **Open source** and **Mark superseded**.
 
 **4. See the guard (Jira)**
 - In any Jira space, create a work item:
   - Summary: `Migrate reporting DB to MongoDB`
   - Description: `We want to move the reporting database to MongoDB.`
-- Open it and click **Related decisions** under the summary. If you don't see it, it's inside the **View app actions** (grid icon) or **Apps** button.
+- Open it and click **Related decisions** under the summary (next to **Create subtask** and **Link work item**). If you don't see it, look inside the **View app actions** (grid icon) or **Apps** button.
 - A yellow **Possible conflict with a past decision** warning appears, with **View discussion** and **Ask Decision Keeper**.
 - Refresh after 10–30 seconds: the app has posted one heads-up comment. For privacy, it points to the panel instead of quoting the decision.
 
@@ -77,7 +80,7 @@
   ```
   Decision: Release on Tuesdays. Because: Monday is our support peak.
   ```
-- Wait 10–30 seconds; it appears in the Decision Ledger.
+- Wait about 30–60 seconds; it appears in the Decision Ledger.
 
 **6. Decision Keeper (Rovo)**
 - Click **Ask Rovo**, choose the **Decision Keeper** agent and ask:
