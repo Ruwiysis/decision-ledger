@@ -38,11 +38,63 @@
 
 ## How to try it
 
-1. **Install** with the button above (site admin, Jira and Confluence both selected).
-2. **Capture a decision in Confluence.** On any page, type `/decision`, write *"Stay on PostgreSQL for the reporting database"*, add *"because reporting needs joins"* on the next line, and publish.
-3. **Open the ledger.** In Confluence, go to **Apps → Decision Ledger**, search for *PostgreSQL* and open the decision to see the reason, the decider, the source and its connected work.
-4. **Trigger the guard.** In Jira, create a work item called *"Migrate the reporting database to MongoDB"*. Open the **Related decisions** panel to see the conflict warning; within a few seconds the app adds one heads-up comment.
-5. **Ask Decision Keeper.** Open Rovo chat, pick **Decision Keeper** and ask *"Does NP-5 go against any past decision?"* (use your work item's key), or *"Log a decision: …"*.
+**Requirements**
+- An Atlassian Cloud site with Jira and Confluence, where you are a site admin.
+- Rovo enabled on the site (needed for the Decision Keeper agent and MCP tools).
+- No credentials, API keys or external services are needed. Everything runs on Forge.
+- A fresh site starts with an empty ledger, so step 2 creates the first decision.
+
+**1. Install**
+- Open the [installation link](https://ruwiysis.github.io/decision-ledger/install.html), choose your site, select Jira and keep Confluence ticked, then click **Install** and accept the permissions.
+- If a page looks out of date, hard refresh it (Ctrl+Shift+R).
+
+**2. Capture a decision (Confluence)**
+- Create a Confluence page. Type `/decision`, choose **Decision**, and write exactly:
+  ```
+  Stay on PostgreSQL for the reporting database
+  ```
+  Keep "reporting" and "database" in the title; the conflict check matches on them.
+- On the next line, outside the decision box, write:
+  ```
+  Because: reporting needs joins across ledgers and payouts
+  ```
+- **Publish** the page (drafts are not captured). Wait 10–30 seconds.
+
+**3. See the ledger (Confluence)**
+- Go to **Apps → Decision Ledger**. The decision appears with its reason, owner, date and a link to the page.
+- Try the search box and filters, and open the decision to see the details and **Mark superseded**.
+
+**4. See the guard (Jira)**
+- In any Jira space, create a work item:
+  - Summary: `Migrate reporting DB to MongoDB`
+  - Description: `We want to move the reporting database to MongoDB.`
+- Open it, click the **View app actions** button (grid icon next to the summary), then **Related decisions**.
+- A yellow **Possible conflict with a past decision** warning appears, with **View discussion** and **Ask Decision Keeper**.
+- Refresh after 10–30 seconds: the app has posted one heads-up comment. For privacy, it points to the panel instead of quoting the decision.
+
+**5. Capture from Jira**
+- On any work item, add a comment:
+  ```
+  Decision: Release on Tuesdays. Because: Monday is our support peak.
+  ```
+- Wait 10–30 seconds; it appears in the Decision Ledger.
+
+**6. Decision Keeper (Rovo)**
+- Click **Ask Rovo**, choose the **Decision Keeper** agent and ask:
+  ```
+  Why did we choose PostgreSQL?
+  Does <your work item key> go against any past decision?
+  Log a decision: we use one shared staging environment because it keeps costs low.
+  ```
+
+**7. MCP tools in any agent (optional)**
+- **Rovo → Create agent → Tools** → add the Decision Ledger tools: **Search decisions**, **Get decision**, **Check conflicts**.
+- Ask the new agent to review your work item against past decisions.
+
+**Notes**
+- Users only see decisions from pages and work items they have access to.
+- The [demo video](https://youtu.be/G31_PRB73fw) shows the full flow with a larger example dataset.
+- Questions: [GitHub issues](https://github.com/Ruwiysis/decision-ledger/issues)
 
 ## How it works
 
