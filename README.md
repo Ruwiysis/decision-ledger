@@ -17,7 +17,7 @@
 
 **Before you install:**
 - Install as a **site admin**.
-- Keep **both Jira and Confluence** selected on the install screen.
+- On the install screen Jira is already included: **tick Confluence** too.
 - **Rovo** must be enabled on the site (for the Decision Keeper agent and the MCP tools).
 - After installing, hard refresh (Ctrl+Shift+R) if a page still shows an old view.
 
@@ -45,7 +45,7 @@
 - A fresh site starts with an empty ledger, so step 2 creates the first decision.
 
 **1. Install**
-- Open the [installation link](https://ruwiysis.github.io/decision-ledger/install.html), choose your site, select Jira and keep Confluence ticked, then click **Install** and accept the permissions.
+- Open the [installation link](https://ruwiysis.github.io/decision-ledger/install.html), choose your site, then **tick Confluence** (Jira is already included). Click **Install** and accept the permissions.
 - If a page looks out of date, hard refresh it (Ctrl+Shift+R).
 
 **2. Capture a decision (Confluence)**
@@ -58,17 +58,17 @@
   ```
   Because: reporting needs joins across ledgers and payouts
   ```
-- **Publish** the page (drafts are not captured). Wait 10–30 seconds.
+- Click **Publish…**, then **Publish** again in the dialog that opens (drafts are not captured). Wait about 30–60 seconds.
 
 **3. See the ledger (Confluence)**
-- Go to **Apps → Decision Ledger**. The decision appears with its reason, owner, date and a link to the page.
-- Try the search box and filters, and open the decision to see the details and **Mark superseded**.
+- Go to **Apps → Decision Ledger** (refresh if the decision isn't there yet). The decision appears with its reason, owner, date and a link to the page.
+- Type in the search box and click **Search** (or press Enter), try the filters, and open the decision to see the details and **Mark superseded**.
 
 **4. See the guard (Jira)**
 - In any Jira space, create a work item:
   - Summary: `Migrate reporting DB to MongoDB`
   - Description: `We want to move the reporting database to MongoDB.`
-- Open it, click the **View app actions** button (grid icon next to the summary), then **Related decisions**.
+- Open it and click **Related decisions** under the summary. If you don't see it, it's inside the **View app actions** (grid icon) or **Apps** button.
 - A yellow **Possible conflict with a past decision** warning appears, with **View discussion** and **Ask Decision Keeper**.
 - Refresh after 10–30 seconds: the app has posted one heads-up comment. For privacy, it points to the panel instead of quoting the decision.
 
